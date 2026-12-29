@@ -1,0 +1,141 @@
+# Dijital Ajanslar (DAX) MCP Server
+
+Remote [Model Context Protocol](https://modelcontextprotocol.io) server for [dijitalajanslar.com](https://www.dijitalajanslar.com) (DAX), Turkey's digital agency directory. It lets an AI assistant search verified agencies in Turkey, read profiles, compare agencies side by side, look up Turkish advertising award records and prepare a quote request.
+
+Türkçe özet: dijitalajanslar.com'daki doğrulanmış ajansları yapay zeka asistanınızdan arayın, karşılaştırın, ödül kayıtlarına bakın ve teklif talebi hazırlatın. Ücretsizdir, hesap gerekmez. Kurulum rehberi: https://www.dijitalajanslar.com/mcp/
+
+| | |
+|---|---|
+| Endpoint | `https://mcp.dijitalajanslar.com/mcp` |
+| Transport | Streamable HTTP (stateless, `POST`) |
+| Authentication | None |
+| Price | Free |
+| Guide | https://www.dijitalajanslar.com/mcp/ |
+
+The server is hosted by Edvido, the company behind DAX. There is nothing to install or run locally: add the endpoint to your MCP client. This repository holds the public documentation of the server; it contains no source code.
+
+## Connect
+
+**Claude (web, desktop, mobile)**: open [Connectors](https://claude.ai/customize/connectors) → Add → Add custom connector → paste `https://mcp.dijitalajanslar.com/mcp` → Continue → No sign-in → Add. Then turn it on from the plus button in a chat.
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http dijitalajanslar https://mcp.dijitalajanslar.com/mcp
+```
+
+**ChatGPT (web; Business, Enterprise and Edu workspaces)**: open [chatgpt.com/plugins](https://chatgpt.com/plugins) → plus → Add custom MCP server → Server URL `https://mcp.dijitalajanslar.com/mcp` → No authentication → Create as a plugin.
+
+**Gemini CLI**
+
+```bash
+gemini mcp add --transport http dijitalajanslar https://mcp.dijitalajanslar.com/mcp
+```
+
+**Cursor and other clients that read `mcp.json`**
+
+```json
+{
+  "mcpServers": {
+    "dijitalajanslar": {
+      "url": "https://mcp.dijitalajanslar.com/mcp"
+    }
+  }
+}
+```
+
+**VS Code**: Command Palette → `MCP: Add Server` → HTTP → paste the endpoint.
+
+## Tools
+
+| Tool | What it does | Writes anything? |
+|---|---|---|
+| `search_agencies` | Finds verified agencies in Turkey by service category and city. Returns name, rating, services, city, awards and profile URL. | No |
+| `get_agency` | Full profile of one agency: description, sectors, portfolio highlights, rating, awards. | No |
+| `compare_agencies` | Compares 2 or 3 agencies: services, sectors, team size, experience, location, ratings and a neutral summary. Returns the comparison page URL. | No |
+| `list_categories` | Lists every service category with its slug and listing page URL. | No |
+| `search_awards` | Finds advertising award winners by award, year, result, agency or brand (Felis, Kristal Elma, Effie, Cannes Lions and more). | No |
+| `get_agency_quotes` | Takes a need in plain language, picks the category, returns up to 5 matching agencies and a private link with the brief filled in. | Saves a draft only |
+| `prepare_project_request` | Saves a project brief as a draft and returns a private link to submit it. | Saves a draft only |
+| `prepare_agency_signup` | For agency owners: saves a registration draft and returns a private link to finish it. | Saves a draft only |
+
+### Main parameters
+
+On this endpoint the `site` parameter is always `dijitalajanslar` and can be omitted.
+
+| Tool | Required | Optional |
+|---|---|---|
+| `search_agencies` | `category` (slug such as `sem-seo-ajanslari`, or plain words such as `seo`, `sosyal medya`) | `city`, `budget` (monthly, TRY), `page`, `pageSize` (max 25) |
+| `get_agency` | `slug` | |
+| `compare_agencies` | `slugs` (2 or 3) | |
+| `list_categories` | | |
+| `search_awards` | | `region` (`turkey` for Turkish agencies), `award`, `year`, `result`, `agency`, `brand`, `country`, `query`, `include_shortlist`, `page`, `pageSize` |
+| `get_agency_quotes` | `need` | `category`, `city`, `budget`, `company_name`, `full_name`, `email`, `phone` |
+| `prepare_project_request` | `category`, `project_detail` | `budget`, `company_name`, `full_name`, `email`, `phone` |
+| `prepare_agency_signup` | `company_name` | `website`, `short_description`, `description`, `full_name`, `email`, `phone` |
+
+The live schema is always available from the server with `tools/list`.
+
+## Example prompts
+
+- "İstanbul'da SEO ajansı bul, profil linklerini ver."
+- "Bu üç ajansı yan yana karşılaştır."
+- "2025'te Kristal Elma kazanan ajanslar hangileri?"
+- "E-ticaret sitem için İzmir'de sosyal medya ajansı arıyorum, aylık bütçem 50.000 TL. Uygun ajansları ve teklif linkini ver."
+- "Ajansımı DAX'a eklemek istiyorum, kaydı benimle birlikte hazırla."
+
+## Example request
+
+```bash
+curl -s -X POST https://mcp.dijitalajanslar.com/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search_agencies","arguments":{"category":"seo","city":"istanbul","pageSize":1}}}'
+```
+
+Response (the text content of the tool result, shortened):
+
+```json
+{
+  "agencies": [
+    {
+      "name": "Clicksus",
+      "slug": "clicksus",
+      "url": "https://www.dijitalajanslar.com/ajans/clicksus",
+      "city": "İstanbul",
+      "country": "Türkiye",
+      "rating": 4.5,
+      "reviewCount": 13,
+      "services": ["SEO", "Sosyal Medya Ajansları", "Web Sitesi Tasarımı"],
+      "employeeRange": "10-24",
+      "verified": true
+    }
+  ],
+  "page": 1
+}
+```
+
+List the tools:
+
+```bash
+curl -s -X POST https://mcp.dijitalajanslar.com/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+```
+
+## Drafts and personal data
+
+- The five search and read tools only read public directory data.
+- `get_agency_quotes`, `prepare_project_request` and `prepare_agency_signup` create no account and send nothing to any agency. They save a draft and return a private link that is valid for 7 days. The user opens the link, checks the details and verifies their phone number; only then is the request submitted.
+- The assistant never needs a password or an SMS code. Do not type them into a chat.
+
+## Related
+
+- [Edvido MCP Server](https://github.com/Edvido/edvido-mcp): the same tools for the Edvido marketplaces in Turkey, the UAE and worldwide.
+
+## Contact
+
+Questions and feedback: open an issue in this repository or use the contact page on [dijitalajanslar.com](https://www.dijitalajanslar.com).
+
+© Edvido. The server and its data are operated by Edvido.
