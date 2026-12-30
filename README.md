@@ -12,7 +12,7 @@ Türkçe özet: dijitalajanslar.com'daki doğrulanmış ajansları yapay zeka as
 | Price | Free |
 | Guide | https://www.dijitalajanslar.com/mcp/ |
 
-The server is hosted by Edvido, the company behind DAX. There is nothing to install or run locally: add the endpoint to your MCP client. This repository holds the documentation of the DAX endpoint. The source code is public in the [Edvido MCP Server repository](https://github.com/Edvido/edvido-mcp); one server answers both host names.
+The server is hosted by Edvido, the company behind DAX. There is nothing to install or run locally: add the endpoint to your MCP client. This repository contains the source code of the server (TypeScript, Node.js) and the documentation of the DAX endpoint. The code is shared with the [Edvido MCP Server](https://github.com/Edvido/edvido-mcp): one server answers both host names and picks the directory from the host name of the request.
 
 ## Connect
 
@@ -133,6 +133,52 @@ curl -s -X POST https://mcp.dijitalajanslar.com/mcp \
 - `get_agency_quotes`, `prepare_project_request` and `prepare_agency_signup` create no account and send nothing to any agency. They save a draft and return a private link that is valid for 7 days. The user opens the link, checks the details and verifies their phone number; only then is the request submitted.
 - `submit_news_release` is the only tool that sends something directly: the news text goes to the DAX editors as a draft, with the sender's name and e-mail so they can be reached. The assistant shows the final text and asks for a clear OK first. Nothing is published without an editor's decision.
 - The assistant never needs a password or an SMS code. Do not type them into a chat.
+
+## How it works
+
+```
+MCP client  ──Streamable HTTP──▶  this server  ──HTTPS──▶  Edvido API
+```
+
+- Stateless: every `POST` creates a new server and transport, so no session is kept.
+- The directory is chosen by the host name. A request for `mcp.dijitalajanslar.com` gets the DAX name, the DAX tool set (including `submit_news_release`) and DAX data only; any other host gets the Edvido tool set.
+- Quote, signup and news tools go through the API; the server itself stores nothing.
+
+| Path | Purpose |
+|---|---|
+| `POST /mcp` | Public tools, no authentication |
+| `POST /account/<key>` or `POST /account` with `Authorization: Bearer <key>` | Tools for agencies and brands that connected their own account; the key is created in the panel |
+| `GET /health` | Health check |
+
+## Development
+
+Requires Node.js 20 or newer.
+
+```bash
+npm ci
+npm run build
+cp .env.example .env    # pass the values as environment variables
+npm start               # POST http://localhost:3000/mcp
+```
+
+To get the DAX tool set locally, send the DAX host name with the request:
+
+```bash
+curl -s -X POST http://localhost:3000/mcp \
+  -H "X-Forwarded-Host: mcp.dijitalajanslar.com" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+```
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `3000` | HTTP port |
+| `EDVIDO_API_ROOT` | `https://api.edvido.com/public/v1` | Public search API root |
+| `EDVIDO_API_BASE` | `https://api.edvido.com` | API root for drafts, news and account tools |
+| `ONBOARD_SERVER_KEY` | empty | Shared secret with the API. Without it only the search tools work. |
+
+A `Dockerfile` is included.
 
 ## Related
 
