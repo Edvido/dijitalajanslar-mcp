@@ -159,6 +159,7 @@ npm ci
 npm run build
 cp .env.example .env    # pass the values as environment variables
 npm start               # POST http://localhost:3000/mcp
+npm test                # unit tests for the free-text category and location matching
 ```
 
 To get the DAX tool set locally, send the DAX host name with the request:
