@@ -12,7 +12,7 @@ Türkçe özet: dijitalajanslar.com'daki doğrulanmış ajansları yapay zeka as
 | Price | Free |
 | Guide | https://www.dijitalajanslar.com/mcp/ |
 
-The server is hosted by Edvido, the company behind DAX. There is nothing to install or run locally: add the endpoint to your MCP client. This repository holds the public documentation of the server; it contains no source code.
+The server is hosted by Edvido, the company behind DAX. There is nothing to install or run locally: add the endpoint to your MCP client. This repository holds the documentation of the DAX endpoint. The source code is public in the [Edvido MCP Server repository](https://github.com/Edvido/edvido-mcp); one server answers both host names.
 
 ## Connect
 
@@ -58,6 +58,7 @@ gemini mcp add --transport http dijitalajanslar https://mcp.dijitalajanslar.com/
 | `get_agency_quotes` | Takes a need in plain language, picks the category, returns up to 5 matching agencies and a private link with the brief filled in. | Saves a draft only |
 | `prepare_project_request` | Saves a project brief as a draft and returns a private link to submit it. | Saves a draft only |
 | `prepare_agency_signup` | For agency owners: saves a registration draft and returns a private link to finish it. | Saves a draft only |
+| `submit_news_release` | Sends a news item or press release to the DAX editorial desk as a draft. Editors review it and decide; publication is not guaranteed. | Sends the text to the editors |
 
 ### Main parameters
 
@@ -73,6 +74,7 @@ On this endpoint the `site` parameter is always `dijitalajanslar` and can be omi
 | `get_agency_quotes` | `need` | `category`, `city`, `budget`, `company_name`, `full_name`, `email`, `phone` |
 | `prepare_project_request` | `category`, `project_detail` | `budget`, `company_name`, `full_name`, `email`, `phone` |
 | `prepare_agency_signup` | `company_name` | `website`, `short_description`, `description`, `full_name`, `email`, `phone` |
+| `submit_news_release` | `title`, `content`, `organization`, `full_name`, `email` | `summary`, `phone`, `sender_note`, `image_url`, `source_url` |
 
 The live schema is always available from the server with `tools/list`.
 
@@ -83,6 +85,7 @@ The live schema is always available from the server with `tools/list`.
 - "2025'te Kristal Elma kazanan ajanslar hangileri?"
 - "E-ticaret sitem için İzmir'de sosyal medya ajansı arıyorum, aylık bütçem 50.000 TL. Uygun ajansları ve teklif linkini ver."
 - "Ajansımı DAX'a eklemek istiyorum, kaydı benimle birlikte hazırla."
+- "Yeni müşterimizle ilgili basın bültenimizi DAX'a haber olarak gönder."
 
 ## Example request
 
@@ -128,6 +131,7 @@ curl -s -X POST https://mcp.dijitalajanslar.com/mcp \
 
 - The five search and read tools only read public directory data.
 - `get_agency_quotes`, `prepare_project_request` and `prepare_agency_signup` create no account and send nothing to any agency. They save a draft and return a private link that is valid for 7 days. The user opens the link, checks the details and verifies their phone number; only then is the request submitted.
+- `submit_news_release` is the only tool that sends something directly: the news text goes to the DAX editors as a draft, with the sender's name and e-mail so they can be reached. The assistant shows the final text and asks for a clear OK first. Nothing is published without an editor's decision.
 - The assistant never needs a password or an SMS code. Do not type them into a chat.
 
 ## Related
