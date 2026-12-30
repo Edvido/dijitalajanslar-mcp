@@ -1,0 +1,8 @@
+{
+  "name": "dijitalajanslar-mcp",
+  "version": "1.0.0",
+  "description": "Search and compare verified digital agencies in Turkey on DAX Marketing (dijitalajanslar.com) and look up advertising awards.",
+  "mcpServers": {
+    "dijitalajanslar": { "httpUrl": "https://mcp.dijitalajanslar.com/mcp" }
+  }
+}
